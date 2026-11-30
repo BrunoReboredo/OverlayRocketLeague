@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title PIRULETA - Overlay 1.3.2
+title PIRULETA - Overlay 1.3.3
 cd /d "%~dp0"
 if exist "%~dp0Piruleta - Overlay.exe" (
   start "PIRULETA - Overlay" "%~dp0Piruleta - Overlay.exe"

@@ -19,7 +19,7 @@ import webbrowser
 from api_config import discover_stats_ini, find_stats_ini, enable_stats_api
 
 ROOT = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
-APP_VERSION = '1.3.2'
+APP_VERSION = '1.3.3'
 RESOURCE_ROOT = Path(getattr(sys, '_MEIPASS', ROOT))
 
 def resource_path(relative):
@@ -80,7 +80,8 @@ SPONSOR_IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'imag
 
 
 DEFAULT = {
-    'sponsor_interval': 8, 'sponsor_rotation_count': 3,
+    'sponsor_interval': 8, 'sponsor_rotation_side': 'Izquierda',
+    'sponsor_replay_side': 'Derecha', 'sponsor_overtime_side': 'Derecha', 'sponsor_rotation_count': 3,
     'show_sponsor_rotation': True, 'show_sponsor_replay': True, 'show_sponsor_overtime': True,
     'sponsors': {slot: {'name': '', 'logo': ''} for slot in SPONSOR_SLOTS},
     'event': 'TORNEO PIRULETA', 'round': 'GRAN FINAL · PARTIDO [GAME]', 'bestof': 5,
@@ -194,6 +195,11 @@ def normalize_config(raw):
     elif raw.get('stats_style') == 'Actual':
         c['stats_style'] = 'Rectángulo'
     c['sponsor_interval'] = max(3, min(60, int(raw.get('sponsor_interval', c['sponsor_interval']))))
+    if raw.get('sponsor_rotation_side') in ('Izquierda', 'Derecha', 'Ambos'):
+        c['sponsor_rotation_side'] = raw['sponsor_rotation_side']
+    for key in ('sponsor_replay_side', 'sponsor_overtime_side'):
+        if raw.get(key) in ('Izquierda', 'Derecha'):
+            c[key] = raw[key]
     sponsors = raw.get('sponsors')
     occupied = [int(slot[8:]) for slot, value in sponsors.items()
                 if isinstance(slot, str) and re.fullmatch(r'rotation[1-9][0-9]*', slot)
@@ -783,6 +789,10 @@ class App:
         style.configure('TButton', padding=(14, 10), background='#3e304a')
         style.configure('Control.TButton', padding=(12, 6))
         style.map('TButton', background=[('active', '#75435d')])
+        style.configure('Preview.TButton', background='#F26722', foreground='white')
+        style.map('Preview.TButton', background=[('active', '#F26722'), ('pressed', '#F26722')], foreground=[('active', 'white')])
+        style.configure('PreviewControl.TButton', background='#F26722', foreground='white', padding=(12, 6))
+        style.map('PreviewControl.TButton', background=[('active', '#F26722'), ('pressed', '#F26722')], foreground=[('active', 'white')])
         style.configure('TNotebook.Tab', padding=(15, 12))
         # Keep actual BooleanVars and keyboard-accessible checkbuttons, with a tick instead of clam's X.
         self.check_images = []
@@ -811,8 +821,12 @@ class App:
         head = tk.Frame(root, bg='#12101a')
         head.pack(fill='x', padx=24, pady=(20, 12))
         tk.Label(head, text='PIRULETA - Overlay', fg='#fa54b7', bg='#12101a', font=('Segoe UI', 23, 'bold')).pack(side='left')
-        ttk.Button(head, text='Abrir vista previa', command=self.open_preview).pack(side='right', padx=4)
-        ttk.Button(head, text='Copiar URL para OBS', command=self.copy_url).pack(side='right', padx=4)
+        head_actions = ttk.Frame(root, padding=(24, 0, 24, 12))
+        head_actions.pack(fill='x')
+        ttk.Button(head_actions, text='Abrir vista previa', width=20, style='Preview.TButton', command=self.open_preview).pack(side='right', padx=4)
+        ttk.Button(head_actions, text='Copiar URL para OBS', width=20, command=self.copy_url).pack(side='right', padx=4)
+        ttk.Button(head_actions, text='Conectar al juego', width=20,
+                   command=lambda: self.setup_game_api(manual=True)).pack(side='right', padx=4)
         body = ttk.Frame(root)
         body.pack(fill='both', expand=True, padx=24)
         left = ttk.Frame(body, padding=12)
@@ -835,14 +849,14 @@ class App:
         tk.Frame(design_page, bg='white', width=1).grid(row=0, column=1, sticky='ns')
         backgrounds = ttk.Frame(design_page)
         backgrounds.grid(row=0, column=2, sticky='nsew', padx=(18, 0))
-        ttk.Label(backgrounds, text='Fondos', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 10))
+        ttk.Label(backgrounds, text='Fondos', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 10))
         visibility = ttk.Frame(visibility_page)
         visibility.pack(fill='x')
-        ttk.Label(visibility, text='General', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 10))
+        ttk.Label(visibility, text='General', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 10))
         camera_options = ttk.Frame(visibility_page)
-        ttk.Label(camera_options, text='Cámaras', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        ttk.Label(camera_options, text='Cámaras', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
         advertising_options = ttk.Frame(visibility_page)
-        ttk.Label(advertising_options, text='Publicidad', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        ttk.Label(advertising_options, text='Publicidad', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
         for key, title in [('show_sponsor_rotation', 'Publicidad rotativa'),
                            ('show_sponsor_replay', 'Publicidad en repetición'),
                            ('show_sponsor_overtime', 'Publicidad en prórroga')]:
@@ -874,7 +888,6 @@ class App:
         info_header = ttk.Frame(teams)
         info_header.pack(fill='x', pady=(0, 12))
         ttk.Label(info_header, text='Información del partido', font=('Segoe UI', 16, 'bold')).pack(side='left')
-        ttk.Button(info_header, text='Configurar conexión al juego…', style='Control.TButton', command=lambda: self.setup_game_api(manual=True)).pack(side='right')
         match_info = ttk.Frame(teams)
         match_info.pack(fill='x')
         for column, weight in enumerate((1, 3, 4)):
@@ -909,7 +922,8 @@ class App:
             ttk.Button(team_actions, text=text, command=command, style=button_style).grid(
                 row=0, column=column, sticky='ew', padx=(0, 10) if column < 2 else 0)
         team_columns = ttk.Frame(teams)
-        team_columns.pack(fill='both', expand=True, pady=(53, 0))
+        team_columns.pack(fill='both', expand=True, pady=(35, 12))
+        team_columns.rowconfigure(0, weight=1)
         self.score_labels, self.win_labels, self.logo_labels = [], [], []
         self.logo_images, self.logo_sources = {}, {}
         for i, title in enumerate(('Equipo azul', 'Equipo naranja')):
@@ -954,12 +968,9 @@ class App:
             label = ttk.Label(goals, text='0', font=('Segoe UI', 18, 'bold'))
             label.pack(side='right')
             self.score_labels.append(label)
-        self.series_hint = ttk.Label(teams, foreground='#ffce72', anchor='center')
-        self.series_hint.pack(fill='x', pady=(14, 4))
-        self.series_hint.bind('<Configure>', lambda event: self.series_hint.configure(wraplength=max(100, event.width)))
         ttk.Label(teams, text='[GAME]: partido actual · [SERIE]: formato de la serie. Tiempo y goles sincronizados por la API.',
                   foreground='#b6a4c3', anchor='center').pack(fill='x', pady=(0, 16))
-        ttk.Label(design, text='Colores', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 10))
+        ttk.Label(design, text='Colores', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 10))
         colorrow = ttk.Frame(design)
         colorrow.pack(fill='x', pady=(0, 10))
         for column in range(3):
@@ -968,7 +979,7 @@ class App:
                                              ('yellow', 'Equipo naranja'), ('dark', 'Fondo'), ('text', 'Texto')]):
             ttk.Button(colorrow, text=title, command=lambda k=key: self.color(k)).grid(
                 row=index//3, column=index%3, sticky='ew', padx=3, pady=4)
-        ttk.Label(design, text='Estilos, tipografía y escala', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(12, 10))
+        ttk.Label(design, text='Estilos, tipografía y escala', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(12, 10))
         self.entry(design, 'Estilo', 'design', choices=DESIGNS)
         self.font_selector = self.entry(design, 'Tipografía', 'font', choices=self.font_choices())
         ttk.Button(self.font_selector.master, text='Importar fuente…', command=self.import_font).pack(side='left', padx=(8, 0))
@@ -1022,7 +1033,7 @@ class App:
                                        values=['Torneo Piruleta', 'Bigness League', 'RCS', 'RCK'], state='readonly', width=18)
         curtain_selector.pack(side='left', fill='x', expand=True)
         curtain_selector.bind('<<ComboboxSelected>>', lambda event: self.apply())
-        ttk.Button(curtain_row, text='Probar cortina', style='Control.TButton',
+        ttk.Button(curtain_row, text='Probar cortina', style='PreviewControl.TButton',
                    command=self.preview_goal).pack(side='left', padx=(5, 0))
         camera_options.pack(fill='x', pady=(18, 0))
         advertising_options.pack(fill='x', pady=(18, 0))
@@ -1065,7 +1076,7 @@ class App:
             if folder:
                 path = find_stats_ini(folder)
                 if path is None:
-                    messagebox.showwarning('Rocket League', 'No se encuentra TAGame/Config/TAStatsAPI.ini ni DefaultStatsAPI.ini en esa carpeta. Puedes volver a intentarlo con Configurar conexión al juego.', parent=self.root)
+                    messagebox.showwarning('Rocket League', 'No se encuentra TAGame/Config/TAStatsAPI.ini ni DefaultStatsAPI.ini en esa carpeta. Puedes volver a intentarlo con Conectar al juego.', parent=self.root)
         try:
             if path:
                 backup, port = enable_stats_api(path)
@@ -1082,7 +1093,7 @@ class App:
             settings.parent.mkdir(parents=True, exist_ok=True)
             settings.write_text(json.dumps(previous), 'utf-8')
         except OSError as exc:
-            messagebox.showerror('No se pudo preparar la conexión', 'No se ha podido configurar el archivo del juego. Si Windows deniega el acceso, cierra la app y ábrela una vez como administrador. Después pulsa Configurar conexión al juego.\n\n' + str(exc), parent=self.root)
+            messagebox.showerror('No se pudo preparar la conexión', 'No se ha podido configurar el archivo del juego. Si Windows deniega el acceso, cierra la app y ábrela una vez como administrador. Después pulsa Conectar al juego.\n\n' + str(exc), parent=self.root)
 
     def build_advertising_tab(self, parent):
         canvas = tk.Canvas(parent, bg='#201b2c', highlightthickness=0, borderwidth=0)
@@ -1095,8 +1106,9 @@ class App:
         canvas.bind('<Configure>', lambda event: canvas.itemconfigure(window, width=event.width))
         content.bind('<Configure>', lambda event: canvas.configure(scrollregion=canvas.bbox('all')))
         self.advertising_canvas = canvas
-        ttk.Label(content, text='Patrocinadores rotativos', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(12, 8))
+        ttk.Label(content, text='Patrocinadores rotativos', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(12, 8))
         self.entry(content, 'Intervalo de rotación (s)', 'sponsor_interval', numeric=(3, 60))
+        self.entry(content, 'Lado de la publicidad', 'sponsor_rotation_side', choices=('Izquierda', 'Derecha', 'Ambos'))
         self.rotation_fields = ttk.Frame(content)
         self.rotation_fields.pack(fill='x')
         sponsor_buttons = ttk.Frame(content)
@@ -1105,7 +1117,9 @@ class App:
         self.add_sponsor_button.pack(side='left', padx=(0, 10))
         self.remove_sponsor_button = ttk.Button(sponsor_buttons, text='− Quitar último patrocinador', command=self.remove_last_sponsor)
         self.remove_sponsor_button.pack(side='left')
-        ttk.Label(content, text='Patrocinadores de jugadas', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        ttk.Label(content, text='Patrocinadores de jugadas', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
+        self.entry(content, 'Lado en repetición', 'sponsor_replay_side', choices=('Izquierda', 'Derecha'))
+        self.entry(content, 'Lado en prórroga', 'sponsor_overtime_side', choices=('Izquierda', 'Derecha'))
         self.event_sponsor_fields = ttk.Frame(content)
         self.event_sponsor_fields.pack(fill='x')
         self.rebuild_sponsor_rows(self.store.config)
@@ -1113,9 +1127,9 @@ class App:
                   wraplength=650).pack(anchor='w', pady=(12, 8))
         previews = ttk.Frame(content)
         previews.pack(anchor='w')
-        ttk.Button(previews, text='Vista previa de prórroga',
+        ttk.Button(previews, text='Vista previa de prórroga', style='Preview.TButton',
                    command=lambda: self.preview_sponsor('overtime')).pack(side='left', padx=(0, 8))
-        ttk.Button(previews, text='Vista previa de repetición',
+        ttk.Button(previews, text='Vista previa de repetición', style='Preview.TButton',
                    command=lambda: self.preview_sponsor('replay')).pack(side='left')
         self.bind_advertising_scroll(parent)
 
@@ -1133,11 +1147,11 @@ class App:
         status = tk.StringVar()
         self.sponsor_vars[slot] = (name, logo)
         ttk.Entry(row, textvariable=name, width=20).pack(side='left', fill='x', expand=True)
-        ttk.Button(row, textvariable=status, style='Control.TButton',
+        ttk.Button(row, textvariable=status, width=9, style='Control.TButton',
                    command=lambda: self.choose_sponsor_logo(logo)).pack(side='left', padx=4)
-        ttk.Button(row, text='Quitar logo', style='Control.TButton', command=lambda: logo.set('')).pack(side='left')
+        ttk.Button(row, text='Quitar', width=9, style='Control.TButton', command=lambda: logo.set('')).pack(side='left')
         def refresh_logo(*_):
-            status.set('Cambiar logo…' if logo.get() else 'Añadir logo…')
+            status.set('Cambiar' if logo.get() else 'Añadir')
         logo.trace_add('write', refresh_logo)
         refresh_logo()
         self.bind_advertising_scroll(row)
@@ -1490,13 +1504,6 @@ class App:
                     self.logo_labels[i].configure(image='', text='Escudo cargado', width=14)
             self.score_labels[i].configure(text=str(m['scores'][i]))
             self.win_labels[i].configure(text=f"Serie {c['teams'][i]['wins']}")
-        state = snapshot['series']
-        hint = f"BO{c['bestof']} · {state['target']} victorias para ganar"
-        if c['bestof'] % 2 == 0:
-            hint += f" · hasta {c['bestof']} partidos; admite empate"
-        if state['complete']:
-            hint += ' · EMPATE' if state['tied'] else ' · SERIE FINALIZADA'
-        self.series_hint.configure(text=hint)
 
     def refresh(self):
         self.status.configure(text='● '+self.store.status+'     |     OBS: '+self.url)

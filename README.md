@@ -1,4 +1,4 @@
-# PIRULETA - Overlay 1.3.2
+# PIRULETA - Overlay 1.3.3
 
 Aplicación de escritorio para Windows para personalizar un overlay de Rocket League y mostrarlo en OBS.
 Recibe tiempo, goles, jugadores, turbo, estadísticas y acciones desde la Stats API del juego.
@@ -38,7 +38,7 @@ Si junto al ejecutable existen `overlay.html`, `boost-animation.js` o archivos d
 
 Al abrir la aplicación, busca automáticamente Rocket League en las instalaciones de Epic Games y Steam (incluidas sus bibliotecas adicionales) y activa su Stats API. Antes de cambiar el archivo guarda una copia `.piruleta-…bak` en la misma carpeta. Si ya está configurado, no crea otra copia ni vuelve a escribirlo.
 
-Si no encuentra el juego en el primer inicio, te pedirá seleccionar su carpeta de instalación. Puedes cancelar y seguir usando la vista previa. En **Ajustes → Configurar conexión al juego…** puedes repetir el proceso cuando quieras. La app recuerda la ubicación y comprueba la configuración al abrirse, también después de una actualización del juego.
+Si no encuentra el juego en el primer inicio, te pedirá seleccionar su carpeta de instalación. Puedes cancelar y seguir usando la vista previa. En **Conectar al juego**, junto a Copiar URL para OBS, puedes repetir el proceso cuando quieras. La app recuerda la ubicación y comprueba la configuración al abrirse, también después de una actualización del juego.
 
 Si Rocket League estaba abierto al activar la API, **ciérralo y vuelve a abrirlo**. Si Windows impide modificar el archivo, abre una vez la app como administrador y repite la configuración. No instala complementos ni requiere Python. El juego debe estar instalado en el mismo ordenador; copiar el ejecutable a otro equipo no copia Rocket League.
 
@@ -76,6 +76,8 @@ La URL habitual es `http://127.0.0.1:18765/overlay`. Si ese puerto está ocupado
 | **Cámaras** | Nombres de jugadores y enlaces de visualización OBS Ninja / VDO.Ninja. |
 | **Publicidad** | Patrocinadores rotativos, poner el intervalo de muestra de cada uno, patrocinadores de jugadas y botones para previsualizar repetición y prórroga. |
 
+La cabecera reúne **Conectar al juego**, **Copiar URL para OBS** y **Abrir vista previa**, con botones del mismo tamaño. Todos los botones de vista previa, incluida la prueba de cortina, usan el color naranja `#F26722`.
+
 **Aplicar cambios** publica los campos editados. Las casillas, selectores y botones de color se aplican al usarlos. **Guardar perfil** y **Cargar perfil** permanecen en la barra inferior.
 
 Las pestañas Posiciones y CSS libre se han eliminado. Los perfiles anteriores mantienen los ajustes guardados; las posiciones que coincidían con los valores antiguos por defecto se adaptan a la distribución actual.
@@ -84,7 +86,7 @@ Las pestañas Posiciones y CSS libre se han eliminado. Los perfiles anteriores m
 
 La pestaña reúne la información del partido y los datos de ambos equipos:
 
-- **Configurar conexión al juego…:** permite elegir la carpeta de Rocket League y preparar su API. Úsalo si la detección automática no encontró el juego o si lo has cambiado de ubicación.
+- **Conectar al juego** (en la cabecera, junto a Copiar URL para OBS): permite elegir la carpeta de Rocket League y preparar su API. Úsalo si la detección automática no encontró el juego o si lo has cambiado de ubicación.
 - **Formato de la serie:** BO1, BO2, BO3, BO4, BO5 o BO7. Adapta los huecos de victorias y el cálculo del partido actual. BO2 y BO4 admiten empate al agotar las partidas; BO4 muestra cuatro huecos y las series impares muestran los necesarios para ganar. Si el resultado actual no cabe en un formato menor, primero debes reiniciar la serie.
 - **Texto de arriba** y **Texto de abajo:** muestran literalmente lo que escribas en las franjas superior e inferior. Admiten `[GAME]` para el partido actual y `[SERIE]` para el número del formato. Por ejemplo, `PARTIDO [GAME] | AL MEJOR DE [SERIE]` puede mostrar `PARTIDO 2 | AL MEJOR DE 5`. Escribe ambos comandos en mayúsculas.
 - **Reiniciar serie:** pone a cero las victorias de ambos equipos. No modifica los goles del partido que envía el juego.
@@ -93,7 +95,7 @@ La pestaña reúne la información del partido y los datos de ambos equipos:
 
 En las cajas **Equipo azul** y **Equipo naranja** puedes editar:
 
-- **Victorias de serie:** los botones **+** y **−** permiten corregir el resultado. La suma automática al terminar cada partido se activa en Elementos. Debajo de las cajas se indica el objetivo de victorias y si la serie ha terminado o ha quedado empatada.
+- **Victorias de serie:** los botones **+** y **−** permiten corregir el resultado. La suma automática al terminar cada partido se activa en Elementos.
 - **Nombre del equipo:** escribe el nombre que quieres mostrar en el overlay y pulsa **Aplicar cambios**.
 - **Siglas del equipo:** hasta cuatro caracteres. Se muestran automáticamente cuando el nombre completo no cabe en el marcador, según el estilo y la tipografía. Si dejas las siglas vacías, se mantiene el nombre con el recorte habitual. Se guardan en el perfil y cambian de lado junto al equipo.
 - **Subir escudo… / Quitar escudo:** selecciona o elimina el logo de ese equipo. Se admiten PNG o JPEG de hasta 4 MB; la caja muestra una miniatura del escudo cargado.
@@ -160,16 +162,20 @@ En Elementos puedes activar por separado **Publicidad rotativa**, **Publicidad e
 
 ### Patrocinadores rotativos
 
+**Lado de la publicidad** permite elegir Izquierda (por defecto), Derecha o Ambos. En ambos lados se muestra el mismo anuncio de forma sincronizada; cada panel se adapta a las tarjetas y cámaras de su lado. La opción se guarda en el perfil.
+
 Por defecto hay **3 anuncios**. El intervalo, admite de 3 a 60 segundos.
 
 - **Añadir patrocinador rotativo** añade una fila, hasta un máximo de **8**.
 - **Quitar último patrocinador** elimina siempre la última fila, hasta un mínimo de **2**.
 - Los botones se desactivan al alcanzar el límite correspondiente.
-- Cada fila admite nombre, logo o ambos. **Añadir logo… / Cambiar logo…** permite seleccionar la imagen y **Quitar logo** elimina solo esa imagen. Dejar la fila sin nombre ni logo la excluye de la rotación.
+- Cada fila admite nombre, logo o ambos. Los botones de imagen se llaman **Añadir**, **Cambiar** y **Quitar**, y mantienen el mismo tamaño. **Añadir / Cambiar** permite seleccionar la imagen y **Quitar** elimina solo esa imagen. Dejar la fila sin nombre ni logo la excluye de la rotación.
 - Pulsa **Aplicar cambios** después de editar nombres, logos, intervalo o número de filas. Quitar la última fila elimina sus datos; desactivar Publicidad rotativa solo la oculta.
 - El panel tiene el mismo ancho y escala que las tarjetas de jugadores. Su posición se adapta al aparecer las cámaras.
 
 ### Patrocinadores de jugadas
+
+Los selectores **Lado en repetición** y **Lado en prórroga** permiten elegir **Izquierda** o **Derecha** de forma independiente. Por defecto ambos siguen a la derecha. Se guardan en el perfil; estas ubicaciones no admiten Ambos.
 
 - **Repetición:** cartel con fondo, PATROCINADO POR y el logo, cerca de la barra inferior. Su franja usa el color del equipo goleador.
 - **Prórroga:** cartel con fondo, PRORROGA, subtítulo patrocinada por y logo. Su franja usa el color de Fondo principal. Solo aparece durante el countdown del kickoff de overtime; en ese momento se ocultan el turbo inferior, las estadísticas y su cámara, que vuelven después.
@@ -186,7 +192,7 @@ Para actualizar, cierra la app, sustituye el ejecutable y los archivos externos 
 
 ## Historial
 
-Consulta [CHANGELOG.md](CHANGELOG.md). La versión 1.3.2 añade las siglas automáticas de equipos, ajusta las barras de victorias y mejora el marcador y la repetición de Compacto.
+Consulta [CHANGELOG.md](CHANGELOG.md). La versión 1.3.3 permite elegir el lado de cada publicidad y reorganiza los controles de la aplicación.
 
 ## Contribuidores
 

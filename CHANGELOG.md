@@ -1,5 +1,16 @@
 # Cambios
 
+## 1.3.3
+
+- Publicidad rotativa configurable a izquierda, derecha o ambos lados, sincronizada y adaptable a las cámaras de cada lado.
+- Posición independiente de publicidad de repetición y prórroga: izquierda o derecha. Ajustes guardados en perfiles.
+- Conectar al juego trasladado a la cabecera junto a Copiar URL para OBS y Abrir vista previa, con tamaño uniforme y nombre sin puntos suspensivos.
+- Eliminado el resumen dorado de la serie en Ajustes y ampliado el espacio para las cajas de equipos.
+- Cabeceras más grandes en Elementos, Diseño y Publicidad.
+- Botones de imagen de publicidad simplificados a Añadir, Cambiar y Quitar, con ancho uniforme.
+- Todos los botones de vista previa y prueba de cortina en naranja #F26722.
+- README, launcher y ejecutable actualizados.
+
 ## 1.3.2
 
 - Barras de victorias distribuidas como en Piruleta Studio; margen propio de angular para evitar recortes en todos los BO.
